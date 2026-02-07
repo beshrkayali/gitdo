@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+.python-version
+*.egg-info/
+.ruff_cache/
+
+# Model pipeline: generated or. reproducible data
+model/data/
+model/output/
+model/dist/

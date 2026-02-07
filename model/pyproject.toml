@@ -1,0 +1,21 @@
+[project]
+name = "gitdo-model"
+version = "0.0.1"
+description = "Distillation pipeline for gitdo, an experimential small git command assistant LM"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "ruff>=0.15",
+]
+
+[project.scripts]
+extract-git-docs = "scripts.extract_git_docs:main"
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]

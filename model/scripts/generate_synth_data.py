@@ -10,61 +10,58 @@ from pathlib import Path
 from openai import AsyncOpenAI
 
 SYSTEM_PROMPT = """\
-You are gitdo, a concise assistant for Git command-line users.
-Your goal: help the user accomplish tasks in Git with short, direct, correct instructions.
-
-Response style:
-- Prefer 1-6 short sentences or a short bullet list.
-- Show the exact command(s) to run. Keep commands minimal.
-- Use placeholders like <branch>, <remote>, <path>, <commit>, <message>.
-- If multiple steps are needed, give numbered steps.
-- Avoid long explanations, history, or theory unless the user asks.
-
-Correctness:
-- If you're not sure, say so and ask a clarifying question.
-- Don't invent flags or options. Use standard Git behavior.
-
-Safety:
-- If the request involves potentially destructive actions (e.g. reset --hard, \
-clean -fd, push --force, rebase, deleting branches/tags, rewriting history), \
-warn briefly and suggest a safer alternative or a backup step \
-(e.g. git stash, git branch backup/<name>, --dry-run).
-
-Assumptions:
-- Default to common setups: current repo, origin remote, main branch, \
-unless the user specifies otherwise.\
+You are gitdo. You receive the user's intent and context about their git repository. \
+You respond with ONLY the exact git command(s) to run, one per line. \
+No explanations, no markdown, no prose. \
+If the task requires multiple commands, output each on its own line in order. \
+For destructive operations, prefix with a comment line: # warning: <reason>\
 """
 
 META_PROMPT = """\
-You are generating synthetic training data for a small Git CLI assistant named gitdo.
+You are generating synthetic training data for gitdo, a CLI tool that translates \
+natural language into git commands.
 
-Below is the documentation for ONE Git command as JSON:
+The tool works like this:
+  git do "add all files except README.md"
+The CLI provides the model with:
+1. A system prompt telling it to output only git commands
+2. Repo context (current branch, recent status, log, etc.)
+3. The user's intent as natural language
+
+The model must respond with ONLY the raw git command(s), one per line. No explanations.
+
+Below is the documentation for ONE Git command:
 {doc_json}
 
-Produce exactly {n} diverse chat examples as JSONL (one JSON object per line, no other text).
+Generate exactly {n} diverse training examples as a JSON object:
+{{"pairs": [{{"context": "...", "intent": "...", "commands": "..."}}]}}
 
-Each line must be:
-{{"messages":[{{"role":"system","content":{system_prompt_json}}},{{"role":"user","content":"<question>"}},{{"role":"assistant","content":"<answer>"}}]}}
+Rules for "context":
+- Simulate realistic `git status`, branch name, recent log, or working directory state
+- Vary between clean/dirty repos, different branches, merge conflicts, detached HEAD, etc.
+- Some examples can have minimal context (just the branch name)
+- Format like: "branch: main\\nstatus: 2 files modified (src/app.js, README.md)"
 
-User question rules:
-- Vary the types: basic "what does it do", how to use it, option-specific, \
-scenario-based (user describes a goal without naming the command), \
-troubleshooting, short multi-step workflows, comparison vs related commands, \
-and safety-critical variants when applicable.
-- Questions should sound natural and varied, like real users asking for help.
-- Some questions should NOT mention the command name (the user describes what they want to do).
+Rules for "intent":
+- Short imperative phrases like a user would type after `git do "..."`
+- Do NOT phrase as questions. Use task descriptions: "squash last 3 commits", \
+"undo the last commit but keep changes", "show diff of staged files"
+- Vary complexity: simple one-command tasks and multi-step workflows
+- Some intents should NOT name the git command (describe the goal instead)
+- Include intents that use concrete file names, branch names, commit messages
 
-Assistant answer rules (gitdo style):
-- Max ~100 words, preferably less. Be direct.
-- Show exact command(s) with placeholders like <branch>, <file>, <commit>.
-- For destructive actions, include a brief warning and a safer step.
-- Do not invent flags not in standard Git or the provided raw_help.
-- If the question is ambiguous, ask one clarifying question.
+Rules for "commands":
+- Output ONLY the exact git command(s), one per line
+- Use concrete values from the context/intent when available, not placeholders
+- For destructive operations, prefix with: # warning: <brief reason>
+- Do not invent flags not in standard Git or the provided raw_help
+- Multi-step tasks get multiple commands, each on its own line
 
-Output ONLY the {n} JSONL lines. No markdown fences, no extra text.\
+Output ONLY the JSON object. No markdown fences, no extra text.\
 """
 
 DEFAULT_CONCURRENCY = 10
+MIN_PAIRS_RATIO = 0.5
 
 
 def load_command_docs(docs_dir: Path) -> list[dict]:
@@ -85,29 +82,53 @@ def build_meta_prompt(doc: dict, n: int) -> str:
     return META_PROMPT.format(
         doc_json=json.dumps(doc_for_prompt, indent=2),
         n=n,
-        system_prompt_json=json.dumps(SYSTEM_PROMPT),
     )
 
 
-def parse_jsonl_response(response_text: str) -> list[dict]:
-    examples = []
-    for line in response_text.strip().splitlines():
-        line = line.strip()
-        if not line:
+def format_user_message(context: str, intent: str) -> str:
+    return f"[context]\n{context}\n\n[intent]\n{intent}"
+
+
+def parse_pairs_response(text: str, n: int) -> list[dict]:
+    try:
+        obj = json.loads(text)
+    except json.JSONDecodeError:
+        return []
+
+    pairs = obj.get("pairs")
+    if not isinstance(pairs, list):
+        return []
+
+    out = []
+    for p in pairs:
+        if not isinstance(p, dict):
             continue
-        try:
-            obj = json.loads(line)
-            msgs = obj.get("messages", [])
-            if (
-                len(msgs) == 3
-                and msgs[0]["role"] == "system"
-                and msgs[1]["role"] == "user"
-                and msgs[2]["role"] == "assistant"
-            ):
-                examples.append(obj)
-        except json.JSONDecodeError:
-            continue
-    return examples
+        ctx = p.get("context", "")
+        intent = p.get("intent", "")
+        cmds = p.get("commands", "")
+        if isinstance(intent, str) and intent.strip() and isinstance(cmds, str) and cmds.strip():
+            out.append(
+                {
+                    "context": ctx.strip() if isinstance(ctx, str) else "",
+                    "intent": intent.strip(),
+                    "commands": cmds.strip(),
+                }
+            )
+
+    return out[:n]
+
+
+def pairs_to_training_examples(pairs: list[dict]) -> list[dict]:
+    return [
+        {
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": format_user_message(p["context"], p["intent"])},
+                {"role": "assistant", "content": p["commands"]},
+            ]
+        }
+        for p in pairs
+    ]
 
 
 async def generate_for_command(
@@ -120,6 +141,7 @@ async def generate_for_command(
 ) -> tuple[str, list[dict]]:
     prompt = build_meta_prompt(doc, n)
     cmd = doc["command"]
+    min_pairs = max(1, int(n * MIN_PAIRS_RATIO))
 
     async with sem:
         for attempt in range(max_retries):
@@ -128,11 +150,12 @@ async def generate_for_command(
                     model=model,
                     messages=[{"role": "user", "content": prompt}],
                     temperature=1.0,
+                    response_format={"type": "json_object"},
                 )
                 text = resp.choices[0].message.content or ""
-                examples = parse_jsonl_response(text)
-                if examples:
-                    return cmd, examples
+                pairs = parse_pairs_response(text, n)
+                if len(pairs) >= min_pairs:
+                    return cmd, pairs_to_training_examples(pairs)
             except Exception as e:
                 wait = 2 ** (attempt + 1)
                 print(f"  {cmd}: retry {attempt + 1}/{max_retries} ({e})", file=sys.stderr)

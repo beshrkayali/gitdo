@@ -1,0 +1,3 @@
+[submodule "model/llama.cpp"]
+	path = model/llama.cpp
+	url = https://github.com/ggerganov/llama.cpp.git

@@ -19,6 +19,9 @@ train = [
     "datasets>=4.5,<5",
     "accelerate>=1.2",
 ]
+export = [
+    "sentencepiece>=0.2",
+]
 
 [project.scripts]
 extract-git-docs = "scripts.extract_git_docs:main"

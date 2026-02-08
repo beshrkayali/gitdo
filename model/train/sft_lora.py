@@ -49,7 +49,7 @@ def main() -> None:
     tokenizer = AutoTokenizer.from_pretrained(model_path)
     model = AutoModelForCausalLM.from_pretrained(
         model_path,
-        torch_dtype=torch.float32 if use_mps else torch.bfloat16,
+        dtype=torch.float32 if use_mps else torch.bfloat16,
     )
 
     if tokenizer.pad_token is None:
@@ -72,7 +72,7 @@ def main() -> None:
         gradient_accumulation_steps=args.gradient_accumulation_steps,
         learning_rate=args.lr,
         lr_scheduler_type="cosine",
-        warmup_ratio=0.05,
+        warmup_steps=0.05,
         max_length=args.max_length,
         eos_token="<|im_end|>",
         logging_steps=10,

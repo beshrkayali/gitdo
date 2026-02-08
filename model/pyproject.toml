@@ -11,6 +11,14 @@ dependencies = [
 dev = [
     "ruff>=0.15",
 ]
+train = [
+    "torch>=2.5",
+    "transformers>=5.0,<6",
+    "trl>=0.27,<0.28",
+    "peft>=0.18,<0.19",
+    "datasets>=4.5,<5",
+    "accelerate>=1.2",
+]
 
 [project.scripts]
 extract-git-docs = "scripts.extract_git_docs:main"

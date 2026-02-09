@@ -4,6 +4,8 @@ import argparse
 import asyncio
 import json
 import os
+import re
+import shlex
 import sys
 from pathlib import Path
 
@@ -118,6 +120,64 @@ def parse_pairs_response(text: str, n: int) -> list[dict]:
     return out[:n]
 
 
+FLAG_RE = re.compile(r"(?<![A-Za-z0-9_])--?[A-Za-z][A-Za-z0-9-]*")
+
+BLOCKED_SUBCMDS = {
+    "version",
+    "help",
+    "gui",
+    "gitk",
+    "citool",
+    "gitweb",
+    "daemon",
+    "instaweb",
+    "http-backend",
+}
+
+
+def build_validator(docs: list[dict]) -> tuple[set[str], dict[str, set[str]]]:
+    valid_subcmds: set[str] = set()
+    flag_map: dict[str, set[str]] = {}
+    for doc in docs:
+        parts = doc["command"].split()
+        if len(parts) >= 2:
+            subcmd = parts[1]
+            valid_subcmds.add(subcmd)
+            flag_map[subcmd] = set(FLAG_RE.findall(doc.get("raw_help", "")))
+    return valid_subcmds - BLOCKED_SUBCMDS, flag_map
+
+
+def validate_pair(pair: dict, valid_subcmds: set[str], flag_map: dict[str, set[str]]) -> bool:
+    for line in pair["commands"].strip().splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("# warning:"):
+            continue
+        if line.startswith("#"):
+            return False
+        try:
+            tokens = shlex.split(line)
+        except ValueError:
+            tokens = line.split()
+        if len(tokens) < 2 or tokens[0] != "git":
+            return False
+        subcmd = tokens[1]
+        if subcmd not in valid_subcmds:
+            return False
+        allowed_flags = flag_map.get(subcmd, set())
+        for t in tokens[2:]:
+            if t.startswith("--"):
+                flag = t.split("=")[0]
+                if flag not in allowed_flags:
+                    return False
+            elif t.startswith("-") and len(t) > 1 and t[1].isalpha():
+                short = t[:2]
+                if short not in allowed_flags:
+                    return False
+    return True
+
+
 def pairs_to_training_examples(pairs: list[dict]) -> list[dict]:
     return [
         {
@@ -137,8 +197,10 @@ async def generate_for_command(
     doc: dict,
     n: int,
     sem: asyncio.Semaphore,
+    valid_subcmds: set[str],
+    flag_map: dict[str, set[str]],
     max_retries: int = 3,
-) -> tuple[str, list[dict]]:
+) -> tuple[str, list[dict], int]:
     prompt = build_meta_prompt(doc, n)
     cmd = doc["command"]
     min_pairs = max(1, int(n * MIN_PAIRS_RATIO))
@@ -154,14 +216,21 @@ async def generate_for_command(
                 )
                 text = resp.choices[0].message.content or ""
                 pairs = parse_pairs_response(text, n)
-                if len(pairs) >= min_pairs:
-                    return cmd, pairs_to_training_examples(pairs)
+                rejected = 0
+                valid_pairs = []
+                for p in pairs:
+                    if validate_pair(p, valid_subcmds, flag_map):
+                        valid_pairs.append(p)
+                    else:
+                        rejected += 1
+                if len(valid_pairs) >= min_pairs:
+                    return cmd, pairs_to_training_examples(valid_pairs), rejected
             except Exception as e:
                 wait = 2 ** (attempt + 1)
                 print(f"  {cmd}: retry {attempt + 1}/{max_retries} ({e})", file=sys.stderr)
                 await asyncio.sleep(wait)
 
-    return cmd, []
+    return cmd, [], 0
 
 
 async def run(args: argparse.Namespace) -> None:
@@ -176,30 +245,38 @@ async def run(args: argparse.Namespace) -> None:
         print("error: no command docs found", file=sys.stderr)
         sys.exit(1)
 
+    valid_subcmds, flag_map = build_validator(docs)
     args.output.parent.mkdir(parents=True, exist_ok=True)
 
     sem = asyncio.Semaphore(args.concurrency)
     total = len(docs)
     done = 0
     total_examples = 0
+    total_rejected = 0
 
     tasks = [
         asyncio.create_task(
-            generate_for_command(client, args.model, doc, args.examples_per_command, sem)
+            generate_for_command(
+                client, args.model, doc, args.examples_per_command, sem, valid_subcmds, flag_map
+            )
         )
         for doc in docs
     ]
 
     with open(args.output, "w") as f:
         for coro in asyncio.as_completed(tasks):
-            cmd, examples = await coro
+            cmd, examples, rejected = await coro
             done += 1
             total_examples += len(examples)
+            total_rejected += rejected
             for ex in examples:
                 f.write(json.dumps(ex, ensure_ascii=False) + "\n")
-            print(f"[{done}/{total}] {cmd}: {len(examples)} examples (total: {total_examples})")
+            rej = f" ({rejected} rejected)" if rejected else ""
+            print(
+                f"[{done}/{total}] {cmd}: {len(examples)} examples{rej} (total: {total_examples})"
+            )  # noqa: E501
 
-    print(f"\nwrote {total_examples} examples to {args.output}")
+    print(f"\nwrote {total_examples} examples to {args.output} ({total_rejected} rejected)")
 
 
 def main() -> None:

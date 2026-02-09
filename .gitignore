@@ -7,6 +7,7 @@ __pycache__/
 .ruff_cache/
 
 # Model pipeline: generated or. reproducible data
-model/data/
+model/data/processed/
+model/data/raw/
 model/output/
 model/dist/

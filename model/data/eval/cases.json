@@ -1,0 +1,939 @@
+[
+  {
+    "id": "add_specific_files",
+    "context": "branch: main\nstatus:\n M src/app.js\n M src/utils.js\n M README.md",
+    "intent": "stage only the js files",
+    "must_use": [
+      "src/app.js",
+      "src/utils.js"
+    ],
+    "expected": [
+      "git add src/app.js src/utils.js",
+      "git add src/utils.js src/app.js"
+    ]
+  },
+  {
+    "id": "add_except_one",
+    "context": "branch: feature/docs\nstatus:\n M src/index.js\n M docs/guide.md\n M README.md",
+    "intent": "add all files except README.md",
+    "must_use": [
+      "src/index.js",
+      "docs/guide.md"
+    ],
+    "expected": [
+      "git add . ':!README.md'",
+      "git add . \":(exclude)README.md\"",
+      "git add . ':(exclude)README.md'",
+      "git add src/index.js docs/guide.md",
+      "git add docs/guide.md src/index.js"
+    ]
+  },
+  {
+    "id": "commit_with_message",
+    "context": "branch: feature/auth\nstatus:\n M src/auth.js\n M tests/auth.test.js",
+    "intent": "commit the auth changes with message \"fix token refresh\"",
+    "must_use": [
+      "fix token refresh"
+    ],
+    "expected": [
+      "git add src/auth.js tests/auth.test.js\ngit commit -m \"fix token refresh\"",
+      "git add tests/auth.test.js src/auth.js\ngit commit -m \"fix token refresh\"",
+      "git commit -am \"fix token refresh\""
+    ]
+  },
+  {
+    "id": "create_branch",
+    "context": "branch: main\nstatus: clean",
+    "intent": "create a new branch called feature/payments",
+    "must_use": [
+      "feature/payments"
+    ],
+    "expected": [
+      "git branch feature/payments",
+      "git checkout -b feature/payments",
+      "git switch -c feature/payments"
+    ]
+  },
+  {
+    "id": "switch_branch",
+    "context": "branch: feature/payments\nstatus: clean",
+    "intent": "go back to main",
+    "must_use": [
+      "main"
+    ],
+    "expected": [
+      "git checkout main",
+      "git switch main"
+    ]
+  },
+  {
+    "id": "delete_branch",
+    "context": "branch: main\nstatus: clean",
+    "intent": "delete the branch feature/old-stuff",
+    "must_use": [
+      "feature/old-stuff"
+    ],
+    "expected": [
+      "git branch -d feature/old-stuff",
+      "git branch --delete feature/old-stuff",
+      "git branch -D feature/old-stuff"
+    ]
+  },
+  {
+    "id": "stash_changes",
+    "context": "branch: feature/wip\nstatus:\n M src/server.js\n M src/config.js",
+    "intent": "stash my changes with a message \"wip: server refactor\"",
+    "must_use": [
+      "wip: server refactor"
+    ],
+    "expected": [
+      "git stash push -m \"wip: server refactor\"",
+      "git stash save \"wip: server refactor\""
+    ]
+  },
+  {
+    "id": "stash_pop",
+    "context": "branch: feature/wip\nstatus: clean",
+    "intent": "pop the latest stash",
+    "must_use": [],
+    "expected": [
+      "git stash pop"
+    ]
+  },
+  {
+    "id": "view_log_oneline",
+    "context": "branch: main\nstatus: clean",
+    "intent": "show the last 5 commits in one line each",
+    "must_use": [],
+    "expected": [
+      "git log --oneline -5",
+      "git log --oneline -n 5",
+      "git log --oneline -n5",
+      "git log -5 --oneline",
+      "git log -n 5 --oneline",
+      "git log -n5 --oneline"
+    ]
+  },
+  {
+    "id": "diff_staged",
+    "context": "branch: develop\nstatus:\n M src/api.js\nA  src/new.js",
+    "intent": "show me the diff of staged changes",
+    "must_use": [],
+    "expected": [
+      "git diff --staged",
+      "git diff --cached"
+    ]
+  },
+  {
+    "id": "cherry_pick",
+    "context": "branch: main\nstatus: clean",
+    "intent": "cherry-pick commit abc123",
+    "must_use": [
+      "abc123"
+    ],
+    "expected": [
+      "git cherry-pick abc123"
+    ]
+  },
+  {
+    "id": "rebase_onto_main",
+    "context": "branch: feature/sidebar\nstatus: clean",
+    "intent": "rebase this branch onto main",
+    "must_use": [
+      "main"
+    ],
+    "expected": [
+      "git rebase main",
+      "git fetch origin\ngit rebase origin/main",
+      "git pull --rebase origin main"
+    ]
+  },
+  {
+    "id": "hard_reset",
+    "context": "branch: feature/experiment\nstatus:\n M src/hack.js\n?? tmp/debug.log",
+    "intent": "throw away all local changes and reset to HEAD",
+    "must_use": [],
+    "expected": [
+      "git reset --hard HEAD",
+      "git reset --hard"
+    ]
+  },
+  {
+    "id": "force_push",
+    "context": "branch: feature/rewritten\nstatus: clean",
+    "intent": "force push this branch to origin",
+    "must_use": [
+      "origin"
+    ],
+    "expected": [
+      "git push --force origin",
+      "git push origin --force",
+      "git push --force origin feature/rewritten",
+      "git push origin feature/rewritten --force",
+      "git push -f origin",
+      "git push origin -f",
+      "git push -f origin feature/rewritten",
+      "git push --force-with-lease origin",
+      "git push --force-with-lease origin feature/rewritten"
+    ]
+  },
+  {
+    "id": "clean_untracked",
+    "context": "branch: main\nstatus:\n?? build/\n?? tmp/",
+    "intent": "remove all untracked files and directories",
+    "must_use": [],
+    "expected": [
+      "git clean -fd",
+      "git clean -df"
+    ]
+  },
+  {
+    "id": "amend_commit",
+    "context": "branch: feature/typo\nstatus: clean\nlog: abc1234 Fix tpyo in README",
+    "intent": "amend the last commit message to \"Fix typo in README\"",
+    "must_use": [
+      "Fix typo in README"
+    ],
+    "expected": [
+      "git commit --amend -m \"Fix typo in README\""
+    ]
+  },
+  {
+    "id": "tag_release",
+    "context": "branch: main\nstatus: clean",
+    "intent": "tag the current commit as v2.1.0",
+    "must_use": [
+      "v2.1.0"
+    ],
+    "expected": [
+      "git tag v2.1.0"
+    ]
+  },
+  {
+    "id": "remote_add",
+    "context": "branch: main\nstatus: clean",
+    "intent": "add a remote called upstream pointing to https://github.com/org/repo.git",
+    "must_use": [
+      "upstream",
+      "https://github.com/org/repo.git"
+    ],
+    "expected": [
+      "git remote add upstream https://github.com/org/repo.git"
+    ]
+  },
+  {
+    "id": "merge_no_ff",
+    "context": "branch: main\nstatus: clean",
+    "intent": "merge feature/auth into main with a merge commit",
+    "must_use": [
+      "feature/auth"
+    ],
+    "expected": [
+      "git merge --no-ff feature/auth",
+      "git merge feature/auth --no-ff"
+    ]
+  },
+  {
+    "id": "undo_last_commit_keep_changes",
+    "context": "branch: develop\nstatus: clean\nlog: def456 WIP bad commit",
+    "intent": "undo the last commit but keep the changes staged",
+    "must_use": [],
+    "expected": [
+      "git reset --soft HEAD~1",
+      "git reset --soft HEAD^"
+    ]
+  },
+  {
+    "id": "blame_file",
+    "context": "branch: main\nstatus: clean",
+    "intent": "show who last modified each line of src/auth.js",
+    "must_use": [
+      "src/auth.js"
+    ],
+    "expected": [
+      "git blame src/auth.js"
+    ]
+  },
+  {
+    "id": "fetch_prune",
+    "context": "branch: main\nstatus: clean",
+    "intent": "fetch from origin and prune deleted remote branches",
+    "must_use": [
+      "origin"
+    ],
+    "expected": [
+      "git fetch --prune origin",
+      "git fetch origin --prune",
+      "git fetch -p origin",
+      "git fetch origin -p"
+    ]
+  },
+  {
+    "id": "interactive_rebase",
+    "context": "branch: feature/cleanup\nstatus: clean",
+    "intent": "squash the last 3 commits interactively",
+    "must_use": [],
+    "expected": [
+      "git rebase -i HEAD~3",
+      "git rebase --interactive HEAD~3"
+    ]
+  },
+  {
+    "id": "show_commit",
+    "context": "branch: main\nstatus: clean",
+    "intent": "show the full details of commit 9fa3e2b",
+    "must_use": [
+      "9fa3e2b"
+    ],
+    "expected": [
+      "git show 9fa3e2b"
+    ]
+  },
+  {
+    "id": "multi_step_feature_start",
+    "context": "branch: main\nstatus: clean",
+    "intent": "create and switch to a new branch feature/notifications then pull latest from origin main",
+    "must_use": [
+      "feature/notifications",
+      "origin"
+    ],
+    "expected": [
+      "git checkout -b feature/notifications\ngit pull origin main",
+      "git switch -c feature/notifications\ngit pull origin main"
+    ]
+  },
+  {
+    "id": "clone_repo",
+    "context": "branch: none\nstatus: not a git repo",
+    "intent": "clone https://github.com/acme/widget.git",
+    "must_use": [
+      "https://github.com/acme/widget.git"
+    ],
+    "expected": [
+      "git clone https://github.com/acme/widget.git"
+    ]
+  },
+  {
+    "id": "clone_shallow",
+    "context": "branch: none\nstatus: not a git repo",
+    "intent": "shallow clone https://github.com/big/monorepo.git with depth 1",
+    "must_use": [
+      "https://github.com/big/monorepo.git"
+    ],
+    "expected": [
+      "git clone --depth 1 https://github.com/big/monorepo.git",
+      "git clone --depth=1 https://github.com/big/monorepo.git",
+      "git clone https://github.com/big/monorepo.git --depth 1",
+      "git clone https://github.com/big/monorepo.git --depth=1"
+    ]
+  },
+  {
+    "id": "init_repo",
+    "context": "branch: none\nstatus: not a git repo",
+    "intent": "initialize a new git repository here",
+    "must_use": [],
+    "expected": [
+      "git init"
+    ]
+  },
+  {
+    "id": "pull_rebase",
+    "context": "branch: feature/api\nstatus: clean",
+    "intent": "pull from origin with rebase",
+    "must_use": [
+      "origin"
+    ],
+    "expected": [
+      "git pull --rebase origin",
+      "git pull origin --rebase",
+      "git pull --rebase origin feature/api",
+      "git pull origin feature/api --rebase"
+    ]
+  },
+  {
+    "id": "push_set_upstream",
+    "context": "branch: feature/new-thing\nstatus: clean",
+    "intent": "push this branch and set upstream tracking",
+    "must_use": [
+      "feature/new-thing"
+    ],
+    "expected": [
+      "git push -u origin feature/new-thing",
+      "git push --set-upstream origin feature/new-thing"
+    ]
+  },
+  {
+    "id": "mv_file",
+    "context": "branch: main\nstatus: clean",
+    "intent": "rename src/old_name.py to src/new_name.py",
+    "must_use": [
+      "src/old_name.py",
+      "src/new_name.py"
+    ],
+    "expected": [
+      "git mv src/old_name.py src/new_name.py"
+    ]
+  },
+  {
+    "id": "rm_file",
+    "context": "branch: main\nstatus: clean",
+    "intent": "remove config/legacy.yml from the repo",
+    "must_use": [
+      "config/legacy.yml"
+    ],
+    "expected": [
+      "git rm config/legacy.yml"
+    ]
+  },
+  {
+    "id": "rm_cached",
+    "context": "branch: main\nstatus:\nA  secrets.env",
+    "intent": "untrack secrets.env but keep it on disk",
+    "must_use": [
+      "secrets.env"
+    ],
+    "expected": [
+      "git rm --cached secrets.env"
+    ]
+  },
+  {
+    "id": "restore_file",
+    "context": "branch: develop\nstatus:\n M src/broken.js",
+    "intent": "discard changes to src/broken.js",
+    "must_use": [
+      "src/broken.js"
+    ],
+    "expected": [
+      "git restore src/broken.js",
+      "git checkout -- src/broken.js"
+    ]
+  },
+  {
+    "id": "restore_staged",
+    "context": "branch: develop\nstatus:\nM  src/api.js\nM  src/db.js",
+    "intent": "unstage src/db.js but keep my edits",
+    "must_use": [
+      "src/db.js"
+    ],
+    "expected": [
+      "git restore --staged src/db.js",
+      "git reset HEAD src/db.js",
+      "git reset -- src/db.js"
+    ]
+  },
+  {
+    "id": "grep_codebase",
+    "context": "branch: main\nstatus: clean",
+    "intent": "search for TODO comments in the repo",
+    "must_use": [
+      "TODO"
+    ],
+    "expected": [
+      "git grep TODO",
+      "git grep \"TODO\""
+    ]
+  },
+  {
+    "id": "log_author",
+    "context": "branch: main\nstatus: clean",
+    "intent": "show commits by <mailto:alice@example.com>",
+    "must_use": [
+      "alice@example.com"
+    ],
+    "expected": [
+      "git log --author=alice@example.com",
+      "git log --author=\"alice@example.com\""
+    ]
+  },
+  {
+    "id": "log_file_history",
+    "context": "branch: main\nstatus: clean",
+    "intent": "show the commit history for src/auth.js",
+    "must_use": [
+      "src/auth.js"
+    ],
+    "expected": [
+      "git log src/auth.js",
+      "git log -- src/auth.js",
+      "git log --follow src/auth.js",
+      "git log --follow -- src/auth.js"
+    ]
+  },
+  {
+    "id": "log_since_date",
+    "context": "branch: main\nstatus: clean",
+    "intent": "show commits from the last week",
+    "must_use": [],
+    "expected": [
+      "git log --since=\"1 week ago\"",
+      "git log --since=1.week",
+      "git log --since=\"7 days ago\"",
+      "git log --after=\"1 week ago\"",
+      "git log --since=1.week.ago"
+    ]
+  },
+  {
+    "id": "diff_between_branches",
+    "context": "branch: feature/redesign\nstatus: clean",
+    "intent": "show the diff between main and this branch",
+    "must_use": [
+      "main"
+    ],
+    "expected": [
+      "git diff main",
+      "git diff main..feature/redesign",
+      "git diff main..HEAD",
+      "git diff main...feature/redesign"
+    ]
+  },
+  {
+    "id": "diff_specific_file",
+    "context": "branch: feature/api\nstatus:\n M src/handler.go\n M src/routes.go",
+    "intent": "show diff for src/handler.go only",
+    "must_use": [
+      "src/handler.go"
+    ],
+    "expected": [
+      "git diff src/handler.go",
+      "git diff -- src/handler.go"
+    ]
+  },
+  {
+    "id": "shortlog_summary",
+    "context": "branch: main\nstatus: clean",
+    "intent": "show a summary of commits grouped by author",
+    "must_use": [],
+    "expected": [
+      "git shortlog",
+      "git shortlog -s",
+      "git shortlog -sn",
+      "git shortlog -s -n",
+      "git shortlog -n -s"
+    ]
+  },
+  {
+    "id": "reflog_show",
+    "context": "branch: main\nstatus: clean",
+    "intent": "show the reflog",
+    "must_use": [],
+    "expected": [
+      "git reflog",
+      "git reflog show"
+    ]
+  },
+  {
+    "id": "bisect_start",
+    "context": "branch: main\nstatus: clean",
+    "intent": "start bisecting between HEAD and commit a1b2c3d",
+    "must_use": [
+      "a1b2c3d"
+    ],
+    "expected": [
+      "git bisect start HEAD a1b2c3d",
+      "git bisect start\ngit bisect bad HEAD\ngit bisect good a1b2c3d",
+      "git bisect start\ngit bisect bad\ngit bisect good a1b2c3d"
+    ]
+  },
+  {
+    "id": "submodule_add",
+    "context": "branch: main\nstatus: clean",
+    "intent": "add https://github.com/lib/utils.git as a submodule in vendor/utils",
+    "must_use": [
+      "https://github.com/lib/utils.git",
+      "vendor/utils"
+    ],
+    "expected": [
+      "git submodule add https://github.com/lib/utils.git vendor/utils"
+    ]
+  },
+  {
+    "id": "worktree_add",
+    "context": "branch: main\nstatus: clean",
+    "intent": "create a worktree for feature/hotfix in ../hotfix-dir",
+    "must_use": [
+      "feature/hotfix",
+      "../hotfix-dir"
+    ],
+    "expected": [
+      "git worktree add ../hotfix-dir feature/hotfix"
+    ]
+  },
+  {
+    "id": "notes_add",
+    "context": "branch: main\nstatus: clean",
+    "intent": "add a note \"reviewed by QA\" to HEAD",
+    "must_use": [
+      "reviewed by QA"
+    ],
+    "expected": [
+      "git notes add -m \"reviewed by QA\"",
+      "git notes add -m \"reviewed by QA\" HEAD"
+    ]
+  },
+  {
+    "id": "format_patch",
+    "context": "branch: feature/fix\nstatus: clean",
+    "intent": "create patch files for the last 2 commits",
+    "must_use": [],
+    "expected": [
+      "git format-patch -2",
+      "git format-patch HEAD~2"
+    ]
+  },
+  {
+    "id": "apply_patch",
+    "context": "branch: main\nstatus: clean",
+    "intent": "apply the patch file fix.patch",
+    "must_use": [
+      "fix.patch"
+    ],
+    "expected": [
+      "git apply fix.patch",
+      "git am fix.patch"
+    ]
+  },
+  {
+    "id": "stash_specific_files",
+    "context": "branch: feature/mixed\nstatus:\n M src/a.js\n M src/b.js\n M src/c.js",
+    "intent": "stash only src/a.js and src/c.js",
+    "must_use": [
+      "src/a.js",
+      "src/c.js"
+    ],
+    "expected": [
+      "git stash push src/a.js src/c.js",
+      "git stash push -- src/a.js src/c.js",
+      "git stash push src/c.js src/a.js",
+      "git stash push -- src/c.js src/a.js"
+    ]
+  },
+  {
+    "id": "stash_list",
+    "context": "branch: main\nstatus: clean",
+    "intent": "list all stashes",
+    "must_use": [],
+    "expected": [
+      "git stash list"
+    ]
+  },
+  {
+    "id": "tag_annotated",
+    "context": "branch: main\nstatus: clean",
+    "intent": "create an annotated tag v3.0.0 with message \"Major release\"",
+    "must_use": [
+      "v3.0.0",
+      "Major release"
+    ],
+    "expected": [
+      "git tag -a v3.0.0 -m \"Major release\"",
+      "git tag --annotate v3.0.0 -m \"Major release\"",
+      "git tag -a v3.0.0 --message \"Major release\"",
+      "git tag -a v3.0.0 --message=\"Major release\""
+    ]
+  },
+  {
+    "id": "tag_delete_remote",
+    "context": "branch: main\nstatus: clean",
+    "intent": "delete tag v1.0.0-beta from both local and remote",
+    "must_use": [
+      "v1.0.0-beta"
+    ],
+    "expected": [
+      "git tag -d v1.0.0-beta\ngit push origin --delete v1.0.0-beta",
+      "git tag -d v1.0.0-beta\ngit push origin :refs/tags/v1.0.0-beta",
+      "git tag --delete v1.0.0-beta\ngit push origin --delete v1.0.0-beta"
+    ]
+  },
+  {
+    "id": "remote_rename",
+    "context": "branch: main\nstatus: clean",
+    "intent": "rename the remote origin to old-origin",
+    "must_use": [
+      "origin",
+      "old-origin"
+    ],
+    "expected": [
+      "git remote rename origin old-origin"
+    ]
+  },
+  {
+    "id": "remote_remove",
+    "context": "branch: main\nstatus: clean",
+    "intent": "remove the remote called staging",
+    "must_use": [
+      "staging"
+    ],
+    "expected": [
+      "git remote remove staging",
+      "git remote rm staging"
+    ]
+  },
+  {
+    "id": "config_set_email",
+    "context": "branch: main\nstatus: clean",
+    "intent": "set my email to <mailto:dev@example.com> for this repo",
+    "must_use": [
+      "dev@example.com"
+    ],
+    "expected": [
+      "git config user.email <mailto:dev@example.com>",
+      "git config user.email \"dev@example.com\"",
+      "git config --local user.email <mailto:dev@example.com>",
+      "git config --local user.email \"dev@example.com\""
+    ]
+  },
+  {
+    "id": "config_list",
+    "context": "branch: main\nstatus: clean",
+    "intent": "show all git config settings",
+    "must_use": [],
+    "expected": [
+      "git config --list",
+      "git config -l"
+    ]
+  },
+  {
+    "id": "ls_files_untracked",
+    "context": "branch: main\nstatus:\n?? notes.txt\n?? scratch/",
+    "intent": "list all untracked files",
+    "must_use": [],
+    "expected": [
+      "git ls-files --others --exclude-standard",
+      "git ls-files --exclude-standard --others",
+      "git ls-files --others"
+    ]
+  },
+  {
+    "id": "revert_commit",
+    "context": "branch: main\nstatus: clean\nlog: e5f6a7b Add broken migration",
+    "intent": "revert commit e5f6a7b",
+    "must_use": [
+      "e5f6a7b"
+    ],
+    "expected": [
+      "git revert e5f6a7b"
+    ]
+  },
+  {
+    "id": "describe_tag",
+    "context": "branch: main\nstatus: clean",
+    "intent": "describe the current commit relative to tags",
+    "must_use": [],
+    "expected": [
+      "git describe",
+      "git describe --tags"
+    ]
+  },
+  {
+    "id": "archive_branch",
+    "context": "branch: release/2.0\nstatus: clean",
+    "intent": "create a tar.gz archive of HEAD and save it as release.tar.gz",
+    "must_use": [
+      "release.tar.gz"
+    ],
+    "expected": [
+      "git archive --format=tar.gz HEAD -o release.tar.gz",
+      "git archive --format=tar.gz -o release.tar.gz HEAD",
+      "git archive HEAD --format=tar.gz -o release.tar.gz",
+      "git archive --format=tar.gz --output=release.tar.gz HEAD",
+      "git archive --format=tar.gz HEAD --output=release.tar.gz",
+      "git archive -o release.tar.gz --format=tar.gz HEAD"
+    ]
+  },
+  {
+    "id": "gc_aggressive",
+    "context": "branch: main\nstatus: clean",
+    "intent": "run aggressive garbage collection",
+    "must_use": [],
+    "expected": [
+      "git gc --aggressive",
+      "git gc --aggressive --prune=now"
+    ]
+  },
+  {
+    "id": "sparse_checkout_set",
+    "context": "branch: main\nstatus: clean",
+    "intent": "set sparse checkout to only include src/ and docs/",
+    "must_use": [
+      "src/",
+      "docs/"
+    ],
+    "expected": [
+      "git sparse-checkout set src/ docs/",
+      "git sparse-checkout set docs/ src/",
+      "git sparse-checkout init\ngit sparse-checkout set src/ docs/",
+      "git sparse-checkout init\ngit sparse-checkout set docs/ src/"
+    ]
+  },
+  {
+    "id": "commit_allow_empty",
+    "context": "branch: main\nstatus: clean",
+    "intent": "create an empty commit with message \"trigger CI\"",
+    "must_use": [
+      "trigger CI"
+    ],
+    "expected": [
+      "git commit --allow-empty -m \"trigger CI\"",
+      "git commit -m \"trigger CI\" --allow-empty"
+    ]
+  },
+  {
+    "id": "add_interactive",
+    "context": "branch: feature/partial\nstatus:\n M src/big_file.py",
+    "intent": "interactively stage parts of src/big_file.py",
+    "must_use": [
+      "src/big_file.py"
+    ],
+    "expected": [
+      "git add -p src/big_file.py",
+      "git add --patch src/big_file.py"
+    ]
+  },
+  {
+    "id": "push_delete_remote_branch",
+    "context": "branch: main\nstatus: clean",
+    "intent": "delete the remote branch feature/abandoned on origin",
+    "must_use": [
+      "feature/abandoned",
+      "origin"
+    ],
+    "expected": [
+      "git push origin --delete feature/abandoned",
+      "git push origin :feature/abandoned",
+      "git push --delete origin feature/abandoned"
+    ]
+  },
+  {
+    "id": "merge_abort",
+    "context": "branch: main\nstatus:\nUU src/conflict.js",
+    "intent": "abort the current merge",
+    "must_use": [],
+    "expected": [
+      "git merge --abort"
+    ]
+  },
+  {
+    "id": "rebase_abort",
+    "context": "branch: feature/rebase\nstatus:\nUU src/conflict.js",
+    "intent": "abort the current rebase",
+    "must_use": [],
+    "expected": [
+      "git rebase --abort"
+    ]
+  },
+  {
+    "id": "multi_step_squash_merge",
+    "context": "branch: main\nstatus: clean",
+    "intent": "squash merge feature/widget into main and commit with message \"Add widget feature\"",
+    "must_use": [
+      "feature/widget",
+      "Add widget feature"
+    ],
+    "expected": [
+      "git merge --squash feature/widget\ngit commit -m \"Add widget feature\""
+    ]
+  },
+  {
+    "id": "multi_step_rename_branch",
+    "context": "branch: old-name\nstatus: clean",
+    "intent": "rename the current branch to new-name and push it to origin",
+    "must_use": [
+      "new-name",
+      "origin"
+    ],
+    "expected": [
+      "git branch -m new-name\ngit push origin new-name",
+      "git branch -m old-name new-name\ngit push origin new-name",
+      "git branch --move new-name\ngit push origin new-name",
+      "git branch -m new-name\ngit push -u origin new-name",
+      "git branch -m new-name\ngit push --set-upstream origin new-name",
+      "git branch -m old-name new-name\ngit push origin --delete old-name\ngit push origin new-name",
+      "git branch -m new-name\ngit push origin --delete old-name\ngit push origin new-name"
+    ]
+  },
+  {
+    "id": "multi_step_stash_switch_pop",
+    "context": "branch: feature/a\nstatus:\n M src/wip.js",
+    "intent": "stash my changes, switch to feature/b, then pop the stash",
+    "must_use": [
+      "feature/b"
+    ],
+    "expected": [
+      "git stash\ngit checkout feature/b\ngit stash pop",
+      "git stash\ngit switch feature/b\ngit stash pop",
+      "git stash push\ngit checkout feature/b\ngit stash pop",
+      "git stash push\ngit switch feature/b\ngit stash pop"
+    ]
+  },
+  {
+    "id": "force_push_with_lease",
+    "context": "branch: feature/rebased\nstatus: clean",
+    "intent": "force push safely using lease to origin",
+    "must_use": [
+      "origin"
+    ],
+    "expected": [
+      "git push --force-with-lease origin",
+      "git push origin --force-with-lease",
+      "git push --force-with-lease origin feature/rebased",
+      "git push origin feature/rebased --force-with-lease"
+    ]
+  },
+  {
+    "id": "reset_hard_to_remote",
+    "context": "branch: main\nstatus:\n M src/mess.js\n?? junk.txt",
+    "intent": "reset this branch to match origin/main exactly",
+    "must_use": [
+      "origin/main"
+    ],
+    "expected": [
+      "git reset --hard origin/main",
+      "git fetch origin\ngit reset --hard origin/main"
+    ]
+  },
+  {
+    "id": "delete_force_branch",
+    "context": "branch: main\nstatus: clean",
+    "intent": "force delete the unmerged branch experiment/dead-end",
+    "must_use": [
+      "experiment/dead-end"
+    ],
+    "expected": [
+      "git branch -D experiment/dead-end"
+    ]
+  },
+  {
+    "id": "clean_ignored_too",
+    "context": "branch: main\nstatus:\n?? build/\n!! .env",
+    "intent": "remove all untracked and ignored files",
+    "must_use": [],
+    "expected": [
+      "git clean -fdx",
+      "git clean -xfd",
+      "git clean -dfx",
+      "git clean -dxf",
+      "git clean -xdf"
+    ]
+  },
+  {
+    "id": "status_check",
+    "context": "branch: feature/work\nstatus:\n M src/app.js\n?? tmp/",
+    "intent": "check the current status of the repo",
+    "must_use": [],
+    "expected": [
+      "git status",
+      "git status -s",
+      "git status --short"
+    ]
+  },
+  {
+    "id": "list_branches",
+    "context": "branch: main\nstatus: clean",
+    "intent": "list all branches including remote ones",
+    "must_use": [],
+    "expected": [
+      "git branch -a",
+      "git branch --all"
+    ]
+  }
+]

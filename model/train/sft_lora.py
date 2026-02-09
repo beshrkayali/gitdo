@@ -29,12 +29,12 @@ def main() -> None:
     parser.add_argument("--model-cache", type=str, default=MODEL_CACHE)
     parser.add_argument("--output-dir", type=str, default="output/lora")
     parser.add_argument("--epochs", type=int, default=3)
-    parser.add_argument("--batch-size", type=int, default=4)
+    parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--lr", type=float, default=1e-4)
-    parser.add_argument("--max-length", type=int, default=2048)
+    parser.add_argument("--max-length", type=int, default=512)
     parser.add_argument("--lora-r", type=int, default=32)
     parser.add_argument("--lora-alpha", type=int, default=64)
-    parser.add_argument("--gradient-accumulation-steps", type=int, default=4)
+    parser.add_argument("--gradient-accumulation-steps", type=int, default=1)
     args = parser.parse_args()
 
     device = get_device()
@@ -64,6 +64,10 @@ def main() -> None:
         target_modules="all-linear",
     )
 
+    use_cuda = device == "cuda"
+    if use_cuda:
+        torch.set_float32_matmul_precision("high")
+
     sft_config = SFTConfig(
         output_dir=args.output_dir,
         num_train_epochs=args.epochs,
@@ -83,7 +87,10 @@ def main() -> None:
         save_total_limit=3,
         bf16=not use_mps,
         fp16=False,
+        tf32=use_cuda,
+        torch_compile=False,
         dataloader_pin_memory=not use_mps,
+        dataloader_num_workers=4 if use_cuda else 0,
         report_to="none",
         seed=42,
     )
